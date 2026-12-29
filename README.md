@@ -51,6 +51,10 @@ Note that the library is from a very object oriented perspective. The library as
 
 MIT License
 
+## Continuous integration
+
+Both CI workflows build the full solution. Linux runs the .NET 8 tests without Mono; Windows runs the tests on both .NET 8 and .NET Framework 4.6.2.
+
 ## Nuget packages
 
 [Isop](http://nuget.org/packages/Isop/)
