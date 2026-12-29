@@ -19,8 +19,7 @@ public class ArgumentParser(
             {
                 case TokenType.Argument:
                     {
-                        var argument = globalArguments
-                           .SingleOrDefault(arg => arg.Accept(current.Index, current.Value));
+                        var argument = MatchArgument(current);
 
                         if (null == argument && !encounteredParameter && allowInferParameter)
                         {
@@ -42,8 +41,7 @@ public class ArgumentParser(
                 case TokenType.Parameter:
                     {
                         encounteredParameter = true;
-                        var argumentWithOptions = globalArguments
-                            .SingleOrDefault(argopt => argopt.Accept(current.Index, current.Value));
+                        var argumentWithOptions = MatchArgument(current);
                         if (null == argumentWithOptions)
                             continue;
                         string value;
@@ -80,6 +78,7 @@ public class ArgumentParser(
                     !recognized.Any(otherArgument =>
                         argument.InferredOrdinal &&
                         !ReferenceEquals(argument, otherArgument)
+                        && argument.Argument.Parameter.Ordinal == otherArgument.Argument.Parameter.Ordinal
                         && (otherArgument.RawArgument?.Equals(argument.RawArgument, StringComparison.Ordinal) ?? false)))
             .ToList();
         var recognizedIndexes = minusDuplicates.SelectMany(token => token.Index).ToList();
@@ -93,6 +92,18 @@ public class ArgumentParser(
             unrecognized: unRecognizedArguments.ToArray(),
             recognized: minusDuplicates.ToArray()
         );
+    }
+
+    private Argument? MatchArgument(Token token)
+    {
+        // A bare controller or action name can also be the name of an option.
+        // Prefer the explicit position for bare tokens and the named option for flags.
+        Argument? Ordinal() => globalArguments.SingleOrDefault(arg =>
+            arg.Parameter.Ordinal == token.Index && arg.Accept(token.Value));
+        Argument? Named() => globalArguments.SingleOrDefault(arg =>
+            !arg.Parameter.Ordinal.HasValue && arg.Accept(token.Value));
+
+        return token.TokenType == TokenType.Argument ? Ordinal() ?? Named() : Named() ?? Ordinal();
     }
 
     private void InferParameter(IList<RecognizedArgument> recognized, Token current)

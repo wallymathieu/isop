@@ -9,6 +9,41 @@ namespace Tests;
 public class Given_controller
 {
 
+    public class MermaidController
+    {
+        public string? Value { get; private set; }
+
+        public void Write(string mermaid) => Value = mermaid;
+        public void Read(string read) => Value = read;
+        public void Index(string index) => Value = index;
+    }
+
+    [TestCase("Mermaid", "Write", "--mermaid", "mmdc")]
+    [TestCase("mermaid", "write", "mmdc")]
+    [TestCase("Mermaid", "Read", "--read", "mmdc")]
+    [TestCase("mermaid", "read", "mmdc")]
+    [TestCase("Mermaid", "--index", "mmdc")]
+    public async Task It_binds_parameters_that_share_a_controller_or_action_name(params string[] args)
+    {
+        var controller = new MermaidController();
+        var services = new ServiceCollection();
+        services.AddSingleton(controller);
+        var host = AppHostBuilder.Create(services).Recognize<MermaidController>().BuildAppHost();
+
+        await host.Parse(args).InvokeAsync(new StringWriter());
+
+        Assert.That(controller.Value, Is.EqualTo("mmdc"));
+    }
+
+    [Test]
+    public void The_controller_name_does_not_satisfy_a_required_parameter()
+    {
+        var host = AppHostBuilder.Create().Recognize<MermaidController>().BuildAppHost();
+
+        Assert.ThrowsAsync<MissingArgumentException>(async () =>
+            await host.Parse(["Mermaid", "Write"]).InvokeAsync(new StringWriter()));
+    }
+
     [Test]
     public async Task It_can_parse_class_and_method_and_execute()
     {

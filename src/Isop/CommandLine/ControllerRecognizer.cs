@@ -88,6 +88,7 @@ internal sealed class ControllerRecognizer
 
         if (!_convertArgument.TryGetParametersForMethod(method,
             parsedArguments.Recognized
+                .Where(a => !a.Argument.Parameter.Ordinal.HasValue)
                 .Select(a => new KeyValuePair<string, string?>(a.RawArgument, a.Value))
                 .ToArray(), out var recognizedActionParameters, out var missingParameters))
             return new ParsedArguments.MethodMissingArguments(
